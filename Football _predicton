@@ -1,0 +1,62 @@
+# Étape 1 : Saisie libre et interactive des équipes et du contexte actuel
+equipe_dom = input(colored("\n👉 Entrez l'équipe à DOMICILE (V1) : ", "yellow")).strip()
+equipe_ext = input(colored("👉 Entrez l'équipe à l'EXTÉRIEUR (V2) : ", "yellow")).strip()
+contexte = input(colored("👉 Entrez la forme, absents ou contexte récent (Optionnel) : ", "yellow")).strip()
+
+if not contexte:
+    contexte = "Aucun détail supplémentaire fourni."
+
+if not equipe_dom or not equipe_ext:
+    print(colored("[!] Les noms des équipes ne peuvent pas être vides. Fin du programme.", "red"))
+    return
+
+# SÉCURITÉ : Réinitialisation stricte des états pour écraser les données "fantômes"
+analyse_gemini = None
+analyse_chatgpt = None
+
+print(colored(f"\n[🔄] Analyse en cours pour : {equipe_dom} vs {equipe_ext} ...", "magenta"))
+print(colored(" Interrogation simultanée des cerveaux IA...", "dark_grey"))
+
+# Étape 2 : Consultation sécurisée des deux IA avec le wrapper de Retry
+try:
+    analyse_gemini = executer_appel_api_avec_retry(appeler_gemini, equipe_dom, equipe_ext, contexte)
+except Exception as e:
+    print(colored(f"\n[ERREUR CRITIQUE GEMINI] Impossible de joindre le moteur : {str(e)}", "red"))
+    print(colored("[❌] Arrêt du processus pour éviter d'analyser des données corrompues.", "red"))
+    return
+
+try:
+    analyse_chatgpt = executer_appel_api_avec_retry(appeler_chatgpt, equipe_dom, equipe_ext, contexte)
+except Exception as e:
+    print(colored(f"\n[ERREUR CRITIQUE CHATGPT] Impossible de joindre le moteur : {str(e)}", "red"))
+    print(colored("[❌] Arrêt du processus pour éviter d'analyser des données corrompues.", "red"))
+    return
+
+# Étape 3 : Affichage des résultats des IA (Uniquement car les deux appels ont réussi)
+print("\n" + "="*50)
+print(colored("🧠 PRONOSTIC DE AGENT 1 : GEMINI", "blue", attrs=["bold"]))
+print("="*50)
+print(analyse_gemini)
+
+print("\n" + "="*50)
+print(colored("🧠 PRONOSTIC DE AGENT 2 : CHATGPT", "green", attrs=["bold"]))
+print("="*50)
+print(analyse_chatgpt)
+print("="*50 + "\n")
+
+# Étape 4 : Prise de décision interactive par l'utilisateur
+print(colored("📊 À VOTRE TOUR D'ANALYSER", "magenta", attrs=["bold"]))
+print("En fonction des données de Gemini et ChatGPT ci-dessus, faites votre choix.")
+
+choix_utilisateur = input(colored("Votre pronostic final (Ex: V1, V2, Plus de 2.5, etc.) : ", "yellow")).strip()
+cote_match = input(colored("Entrez la cote du bookmaker (optionnel) : ", "yellow")).strip()
+
+# Étape 5 : Récapitulatif de validation finale du ticket
+print("\n" + colored("="*60, "cyan"))
+print(colored("📝 TICKET DE PRONOSTIC VALIDÉ", "cyan", attrs=["bold"]))
+print(colored("="*60, "cyan"))
+print(f"⚽ Match : {equipe_dom} - {equipe_ext}")
+print(f"🎯 Votre décision : {colored(choix_utilisateur, 'green', attrs=['bold'])}")
+if cote_match:
+    print(f"📈 Cote Bookmaker : {cote_match}")
+print(colored("="*60, "cyan"))
