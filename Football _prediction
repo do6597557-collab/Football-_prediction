@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PronoEngine — Terminal d'Analyse</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#05070a;
+    --panel:#0b0f14;
+    --panel-2:#0e141b;
+    --line:#1b2430;
+    --cyan:#22d3ee;
+    --emerald:#34d399;
+    --amber:#f5b942;
+    --rose:#fb7185;
+    --text:#dce4ea;
+    --text-dim:#7d8b98;
+    --text-faint:#4b5866;
+  }
+  *{box-sizing:border-box;}
+  html{-webkit-font-smoothing:antialiased;}
+  body{
+    margin:0;
+    background:
+      radial-gradient(1200px 600px at 15% -10%, rgba(34,211,238,0.07), transparent 60%),
+      radial-gradient(1000px 500px at 100% 0%, rgba(52,211,153,0.06), transparent 55%),
+      var(--bg);
+    color:var(--text);
+    font-family:'JetBrains Mono', monospace;
+    min-height:100vh;
+    padding:28px 18px 60px;
+  }
+  .wrap{max-width:1080px;margin:0 auto;}
+  h1,h2,h3{font-family:'Space Grotesk',sans-serif;margin:0;}
+
+  /* ---------- header ---------- */
+  header{
+    display:flex;justify-content:space-between;align-items:flex-end;
+    border-bottom:1px solid var(--line);
+    padding-bottom:18px;margin-bottom:26px;
+    flex-wrap:wrap;gap:14px;
+  }
+  .brand{display:flex;align-items:center;gap:12px;}
+  .brand-mark{
+    width:38px;height:38px;border-radius:8px;
+    background:linear-gradient(135deg, var(--cyan), var(--emerald));
+    display:flex;align-items:center;justify-content:center;
+    font-weight:700;color:#04120f;font-family:'Space Grotesk',sans-serif;font-size:15px;
+    flex:none;
+  }
+  h1{font-size:20px;letter-spacing:0.3px;color:#f0f4f7;}
+  .brand-sub{font-size:11px;color:var(--text-faint);letter-spacing:1.5px;text-transform:uppercase;margin-top:2px;}
+  .status{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-dim);}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--emerald);box-shadow:0 0 8px var(--emerald);animation:pulse 2.2s ease-in-out infinite;}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.35;}}
+
+  /* ---------- panels ---------- */
+  .panel{
+    background:linear-gradient(180deg, var(--panel), var(--panel-2));
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:22px;
+  }
+  .panel + .panel{margin-top:20px;}
+  .panel-title{
+    font-size:11px;letter-spacing:1.8px;text-transform:uppercase;color:var(--text-faint);
+    margin-bottom:16px;display:flex;align-items:center;gap:8px;
+  }
+  .panel-title::after{content:"";flex:1;height:1px;background:var(--line);}
+
+  /* ---------- form ---------- */
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  @media(max-width:640px){.grid-2{grid-template-columns:1fr;}}
+  label{display:block;font-size:11px;color:var(--text-dim);letter-spacing:0.5px;margin-bottom:6px;text-transform:uppercase;}
+  input[type=text], input[type=number], textarea{
+    width:100%;background:#080b10;border:1px solid var(--line);border-radius:8px;
+    padding:10px 12px;color:var(--text);font-family:inherit;font-size:14px;
+    transition:border-color .15s ease;
+  }
+  input:focus, textarea:focus, select:focus, button:focus-visible{
+    outline:none;border-color:var(--cyan);box-shadow:0 0 0 3px rgba(34,211,238,0.12);
+  }
+  textarea{resize:vertical;min-height:56px;}
+  .field{margin-bottom:14px;}
+  .presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;}
+  .preset-btn{
+    background:#0d1218;border:1px solid var(--line);color:var(--text-dim);
+    font-family:inherit;font-size:12px;padding:7px 12px;border-radius:20px;cursor:pointer;
+    transition:all .15s ease;
+  }
+  .preset-btn:hover{border-color:var(--cyan);color:var(--cyan);}
+
+  .btn-main{
+    width:100%;padding:13px;border:none;border-radius:8px;cursor:pointer;
+    background:linear-gradient(135deg, var(--cyan), var(--emerald));
+    color:#04120f;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:14px;
+    letter-spacing:0.3px;transition:filter .15s ease, transform .05s ease;
+  }
+  .btn-main:hover{filter:brightness(1.08);}
+  .btn-main:active{transform:scale(0.99);}
+  .btn-main:disabled{opacity:0.5;cursor:not-allowed;filter:none;}
+  .error-msg{color:var(--rose);font-size:12px;margin-top:8px;display:none;}
+
+  /* ---------- console ---------- */
+  .console{
+    display:none;margin-top:16px;background:#020304;border:1px solid var(--line);
+    border-radius:8px;padding:12px 14px;font-size:12px;color:var(--emerald);
+    max-height:120px;overflow:hidden;
+  }
+  .console div{opacity:0;animation:fadeIn .25s ease forwards;margin-bottom:3px;}
+  @keyframes fadeIn{to{opacity:1;}}
+  .console .dim{color:var(--text-faint);}
+
+  /* ---------- results ---------- */
+  .results{display:none;margin-top:20px;}
+  .engines{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  @media(max-width:640px){.engines{grid-template-columns:1fr;}}
+  .engine-card{
+    background:#080b10;border:1px solid var(--line);border-radius:10px;padding:16px;
+  }
+  .engine-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;}
+  .engine-name{font-family:'Space Grotesk',sans-serif;font-size:13px;font-weight:600;}
+  .engine-name.gemini{color:var(--cyan);}
+  .engine-name.gpt{color:var(--emerald);}
+  .badge{font-size:10px;padding:3px 8px;border-radius:12px;border:1px solid var(--line);color:var(--text-dim);}
+  .kv{display:flex;justify-content:space-between;font-size:12px;padding:6px 0;border-bottom:1px dashed var(--line);}
+  .kv:last-of-type{border-bottom:none;}
+  .kv .k{color:var(--text-dim);}
+  .kv .v{color:var(--text);font-weight:600;}
+  .tendance-tag{padding:2px 8px;border-radius:5px;font-weight:700;font-size:12px;}
+  .tendance-tag.v1{background:rgba(52,211,153,0.15);color:var(--emerald);}
+  .tendance-tag.n{background:rgba(245,185,66,0.15);color:var(--amber);}
+  .tendance-tag.v2{background:rgba(251,113,133,0.15);color:var(--rose);}
+  .justif{font-size:12px;color:var(--text-dim);line-height:1.6;margin-top:10px;}
+
+  /* consensus gauge — signature element */
+  .consensus{
+    margin-top:18px;padding:18px;border-radius:10px;border:1px solid var(--line);
+    background:#080b10;display:flex;gap:22px;align-items:center;flex-wrap:wrap;
+  }
+  .gauge-wrap{display:flex;flex-direction:column;align-items:center;flex:none;}
+  .gauge{width:120px;height:70px;position:relative;}
+  .gauge svg{overflow:visible;}
+  .gauge-label{font-size:10px;color:var(--text-faint);letter-spacing:1px;text-transform:uppercase;margin-top:4px;}
+  .gauge-value{
+    position:absolute;bottom:0;left:0;right:0;text-align:center;
+    font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:700;color:var(--text);
+  }
+  .consensus-info{flex:1;min-width:200px;}
+  .consensus-title{font-family:'Space Grotesk',sans-serif;font-size:15px;margin-bottom:4px;}
+  .consensus-title.agree{color:var(--emerald);}
+  .consensus-title.disagree{color:var(--amber);}
+  .consensus-desc{font-size:12px;color:var(--text-dim);line-height:1.6;}
+
+  /* ---------- ticket module ---------- */
+  .ticket-form{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;align-items:end;}
+  @media(max-width:640px){.ticket-form{grid-template-columns:1fr;}}
+  select{
+    width:100%;background:#080b10;border:1px solid var(--line);border-radius:8px;
+    padding:10px 12px;color:var(--text);font-family:inherit;font-size:14px;
+  }
+  .btn-secondary{
+    background:transparent;border:1px solid var(--cyan);color:var(--cyan);
+    padding:10px;border-radius:8px;font-family:'Space Grotesk',sans-serif;font-weight:600;
+    font-size:13px;cursor:pointer;transition:background .15s ease;
+  }
+  .btn-secondary:hover{background:rgba(34,211,238,0.08);}
+
+  /* ---------- bankroll stats ---------- */
+  .stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;}
+  @media(max-width:720px){.stats-grid{grid-template-columns:repeat(2,1fr);}}
+  .stat{background:#080b10;border:1px solid var(--line);border-radius:10px;padding:14px;}
+  .stat-label{font-size:10px;color:var(--text-faint);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;}
+  .stat-value{font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:700;}
+  .stat-value.pos{color:var(--emerald);}
+  .stat-value.neg{color:var(--rose);}
+  .stat-value.neu{color:var(--text);}
+
+  /* ---------- history table ---------- */
+  table{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px;}
+  th{text-align:left;color:var(--text-faint);font-weight:500;text-transform:uppercase;letter-spacing:0.5px;font-size:10px;padding:8px 10px;border-bottom:1px solid var(--line);}
+  td{padding:10px;border-bottom:1px solid var(--line);color:var(--text);vertical-align:middle;}
+  tr:last-child td{border-bottom:none;}
+  .status-tag{padding:3px 9px;border-radius:12px;font-size:11px;font-weight:600;}
+  .status-tag.pending{background:rgba(125,139,152,0.15);color:var(--text-dim);}
+  .status-tag.win{background:rgba(52,211,153,0.15);color:var(--emerald);}
+  .status-tag.loss{background:rgba(251,113,133,0.15);color:var(--rose);}
+  .status-tag.void{background:rgba(245,185,66,0.15);color:var(--amber);}
+  .row-actions{display:flex;gap:6px;flex-wrap:wrap;}
+  .mini-btn{
+    background:#0d1218;border:1px solid var(--line);color:var(--text-dim);
+    font-family:inherit;font-size:10px;padding:4px 8px;border-radius:5px;cursor:pointer;
+  }
+  .mini-btn:hover{border-color:var(--cyan);color:var(--cyan);}
+  .mini-btn.del:hover{border-color:var(--rose);color:var(--rose);}
+  .empty-state{text-align:center;color:var(--text-faint);font-size:12px;padding:24px 0;}
+
+  footer{text-align:center;color:var(--text-faint);font-size:11px;margin-top:36px;line-height:1.8;}
+  footer a{color:var(--text-dim);}
+
+  @media (prefers-reduced-motion: reduce){
+    .dot{animation:none;}
+    .console div{animation:none;opacity:1;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <div class="brand-mark">PE</div>
+      <div>
+        <h1>PronoEngine</h1>
+        <div class="brand-sub">Terminal d'analyse — double moteur</div>
+      </div>
+    </div>
+    <div class="status"><span class="dot"></span> Moteurs de simulation actifs</div>
+  </header>
+
+  <!-- ===== SAISIE DU MATCH ===== -->
+  <div class="panel">
+    <div class="panel-title">Nouveau match</div>
+
+    <div class="presets" id="presets"></div>
+
+    <div class="grid-2">
+      <div class="field">
+        <label>Équipe à domicile (V1)</label>
+        <input type="text" id="equipeDom" placeholder="ex : Marseille" maxlength="40">
+      </div>
+      <div class="field">
+        <label>Équipe à l'extérieur (V2)</label>
+        <input type="text" id="equipeExt" placeholder="ex : Lyon" maxlength="40">
+      </div>
+    </div>
+    <div class="field">
+      <label>Contexte récent (optionnel)</label>
+      <textarea id="contexte" placeholder="Forme du moment, absents, enjeux..." maxlength="240"></textarea>
+    </div>
+
+    <button class="btn-main" id="btnAnalyse">Lancer l'analyse</button>
+    <div class="error-msg" id="errorMsg">Merci de renseigner les deux équipes.</div>
+
+    <div class="console" id="console"></div>
+  </div>
+
+  <!-- ===== RESULTATS ===== -->
+  <div class="results" id="results">
+    <div class="panel">
+      <div class="panel-title">Pronostics des moteurs</div>
+      <div class="engines">
+        <div class="engine-card">
+          <div class="engine-head">
+            <span class="engine-name gemini">Moteur 1 · Tactique</span>
+            <span class="badge">simulé</span>
+          </div>
+          <div class="kv"><span class="k">Buts probables</span><span class="v" id="g-buts">—</span></div>
+          <div class="kv"><span class="k">Tendance</span><span class="v" id="g-tendance">—</span></div>
+          <div class="justif" id="g-justif"></div>
+        </div>
+        <div class="engine-card">
+          <div class="engine-head">
+            <span class="engine-name gpt">Moteur 2 · Quantitatif</span>
+            <span class="badge">simulé</span>
+          </div>
+          <div class="kv"><span class="k">Buts probables</span><span class="v" id="c-buts">—</span></div>
+          <div class="kv"><span class="k">Tendance</span><span class="v" id="c-tendance">—</span></div>
+          <div class="justif" id="c-justif"></div>
+        </div>
+      </div>
+
+      <div class="consensus">
+        <div class="gauge-wrap">
+          <div class="gauge">
+            <svg viewBox="0 0 120 70" width="120" height="70">
+              <path d="M10,65 A50,50 0 0,1 110,65" fill="none" stroke="#1b2430" stroke-width="10" stroke-linecap="round"/>
+              <path id="gaugeArc" d="M10,65 A50,50 0 0,1 110,65" fill="none" stroke="#22d3ee" stroke-width="10" stroke-linecap="round" stroke-dasharray="157" stroke-dashoffset="157"/>
+            </svg>
+            <div class="gauge-value" id="gaugeValue">0%</div>
+          </div>
+          <div class="gauge-label">Confiance moy.</div>
+        </div>
+        <div class="consensus-info">
+          <div class="consensus-title" id="consensusTitle">—</div>
+          <div class="consensus-desc" id="consensusDesc"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== TICKET VIRTUEL ===== -->
+    <div class="panel">
+      <div class="panel-title">Valider un ticket virtuel</div>
+      <div class="ticket-form">
+        <div>
+          <label>Pronostic final</label>
+          <select id="pickFinal">
+            <option value="V1">V1 — Victoire domicile</option>
+            <option value="N">N — Match nul</option>
+            <option value="V2">V2 — Victoire extérieur</option>
+          </select>
+        </div>
+        <div>
+          <label>Cote bookmaker</label>
+          <input type="number" id="cote" step="0.01" min="1" placeholder="ex : 1.85">
+        </div>
+        <div>
+          <label>Mise virtuelle (€)</label>
+          <input type="number" id="mise" step="1" min="1" placeholder="ex : 10">
+        </div>
+      </div>
+      <button class="btn-secondary" style="margin-top:14px;width:100%;" id="btnTicket">Ajouter à l'historique</button>
+    </div>
+  </div>
+
+  <!-- ===== BANKROLL ===== -->
+  <div class="panel">
+    <div class="panel-title">Suivi de bankroll</div>
+    <div class="stats-grid">
+      <div class="stat">
+        <div class="stat-label">Bénéfice net</div>
+        <div class="stat-value neu" id="statProfit">0.00 €</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Taux de réussite</div>
+        <div class="stat-value neu" id="statWinrate">—</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">ROI</div>
+        <div class="stat-value neu" id="statRoi">—</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Tickets réglés</div>
+        <div class="stat-value neu" id="statCount">0</div>
+      </div>
+    </div>
+
+    <div style="margin-top:20px;overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>Match</th><th>Pronostic</th><th>Cote</th><th>Mise</th><th>Statut</th><th></th>
+          </tr>
+        </thead>
+        <tbody id="historyBody"></tbody>
+      </table>
+      <div class="empty-state" id="emptyState">Aucun ticket enregistré pour le moment.</div>
+    </div>
+  </div>
+
+  <footer>
+    Outil de simulation à but ludique et éducatif — aucune donnée réelle, aucune mise réelle.<br>
+    Les pronostics sont générés localement et ne constituent pas un conseil de pari.
+  </footer>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------------------------------------------------------------
+  // Données de présélection rapide
+  // ---------------------------------------------------------------
+  const PRESETS = [
+    {dom:"PSG", ext:"Monaco", ctx:"PSG sur une série de 5 victoires à domicile."},
+    {dom:"Real Madrid", ext:"Barcelone", ctx:"Clasico, les deux équipes au complet."},
+    {dom:"Liverpool", ext:"Manchester City", ctx:"Liverpool privé de son gardien titulaire."}
+  ];
+  const presetsEl = document.getElementById('presets');
+  PRESETS.forEach(p=>{
+    const b = document.createElement('button');
+    b.className = 'preset-btn';
+    b.type = 'button';
+    b.textContent = `${p.dom} – ${p.ext}`;
+    b.addEventListener('click', ()=>{
+      document.getElementById('equipeDom').value = p.dom;
+      document.getElementById('equipeExt').value = p.ext;
+      document.getElementById('contexte').value = p.ctx;
+      document.getElementById('results').style.display = 'none';
+    });
+    presetsEl.appendChild(b);
+  });
+
+  // ---------------------------------------------------------------
+  // Utilitaires
+  // ---------------------------------------------------------------
+  function hashStr(str){
+    let h = 0;
+    for(let i=0;i<str.length;i++){
+      h = (h*31 + str.charCodeAt(i)) | 0;
+    }
+    return Math.abs(h);
+  }
+  function seededRandom(seed){
+    let s = seed % 2147483647;
+    if (s<=0) s += 2147483646;
+    return function(){
+      s = (s*16807) % 2147483647;
+      return (s-1)/2147483646;
+    };
+  }
+  function tendanceLabel(code){
+    return {V1:'V1 (Domicile)', N:'N (Nul)', V2:'V2 (Extérieur)'}[code];
+  }
+  function tagClass(code){
+    return {V1:'v1', N:'n', V2:'v2'}[code];
+  }
+
+  // ---------------------------------------------------------------
+  // Moteur de simulation (deux profils distincts, déterministes
+  // par match+contexte pour rester cohérents si on relance)
+  // ---------------------------------------------------------------
+  function genererAnalyse(dom, ext, ctx, profil){
+    const seed = hashStr(dom.toLowerCase()+'|'+ext.toLowerCase()+'|'+ctx.toLowerCase()+'|'+profil);
+    const rnd = seededRandom(seed);
+
+    // Biais léger en faveur du domicile, modulé par le profil du moteur
+    const biaisDomicile = profil === 'tactique' ? 0.06 : 0.02;
+    let pV1 = 0.40 + biaisDomicile + (rnd()-0.5)*0.18;
+    let pN  = 0.24 + (rnd()-0.5)*0.08;
+    let pV2 = 1 - pV1 - pN;
+    if(pV2 < 0.05){ pV2 = 0.05; }
+    const total = pV1+pN+pV2;
+    pV1/=total; pN/=total; pV2/=total;
+
+    let tendance, confiance;
+    if(pV1>=pN && pV1>=pV2){ tendance='V1'; confiance=pV1; }
+    else if(pV2>=pN && pV2>=pV1){ tendance='V2'; confiance=pV2; }
+    else { tendance='N'; confiance=pN; }
+    confiance = Math.round(confiance*100);
+    confiance = Math.max(42, Math.min(87, confiance));
+
+    const totalButs = 1.9 + rnd()*2.0;
+    const butsLabel = totalButs >= 3.1 ? `Plus de ${(Math.round((totalButs-0.3)*2)/2).toFixed(1)} buts`
+                     : totalButs <= 2.2 ? `Moins de ${(Math.round((totalButs+0.3)*2)/2).toFixed(1)} buts`
+                     : `Environ ${totalButs.toFixed(1)} buts`;
+
+    const justifsTactique = [
+      `${dom} bénéficie de l'avantage du terrain et d'un bloc plus haut sur les couloirs.`,
+      `${ext} montre des difficultés à l'extérieur sur les transitions rapides.`,
+      `Dynamique récente équilibrée, l'issue devrait se jouer sur les détails tactiques.`,
+      `${dom} a montré une solidité défensive supérieure lors des dernières sorties.`
+    ];
+    const justifsQuant = [
+      `Modèle xG : écart de forme statistique en faveur de ${tendance==='V2'?ext:dom}.`,
+      `Distribution de Poisson calibrée sur les 10 derniers matchs des deux équipes.`,
+      `Indice de rentabilité croisée favorable, volatilité modérée sur ce marché.`,
+      `Corrélation forte entre le nombre de buts encaissés et l'issue projetée.`
+    ];
+    const pool = profil === 'tactique' ? justifsTactique : justifsQuant;
+    const justification = pool[Math.floor(rnd()*pool.length)];
+
+    return { buts: butsLabel, tendance, confiance, justification };
+  }
+
+  // ---------------------------------------------------------------
+  // Flux d'analyse
+  // ---------------------------------------------------------------
+  const btnAnalyse = document.getElementById('btnAnalyse');
+  const consoleEl = document.getElementById('console');
+  const resultsEl = document.getElementById('results');
+  const errorMsg = document.getElementById('errorMsg');
+  let dernierMatch = null;
+
+  const LOG_STEPS = [
+    'Chargement des données de forme récente...',
+    'Calcul des expected goals (xG)...',
+    'Simulation Monte Carlo (2 000 itérations)...',
+    'Croisement des sorties des deux moteurs...'
+  ];
+
+  btnAnalyse.addEventListener('click', ()=>{
+    const dom = document.getElementById('equipeDom').value.trim();
+    const ext = document.getElementById('equipeExt').value.trim();
+    const ctx = document.getElementById('contexte').value.trim() || 'Aucun détail supplémentaire fourni.';
+
+    if(!dom || !ext){
+      errorMsg.style.display = 'block';
+      return;
+    }
+    errorMsg.style.display = 'none';
+
+    // Réinitialisation stricte de l'état précédent
+    resultsEl.style.display = 'none';
+    consoleEl.innerHTML = '';
+    consoleEl.style.display = 'block';
+    btnAnalyse.disabled = true;
+    btnAnalyse.textContent = 'Analyse en cours...';
+
+    LOG_STEPS.forEach((line, i)=>{
+      setTimeout(()=>{
+        const d = document.createElement('div');
+        d.innerHTML = `<span class="dim">[${String(i+1).padStart(2,'0')}]</span> ${line}`;
+        consoleEl.appendChild(d);
+      }, i*140);
+    });
+
+    setTimeout(()=>{
+      const gemini = genererAnalyse(dom, ext, ctx, 'tactique');
+      const gpt = genererAnalyse(dom, ext, ctx, 'quant');
+      afficherResultats(dom, ext, gemini, gpt);
+      dernierMatch = {dom, ext};
+      consoleEl.style.display = 'none';
+      btnAnalyse.disabled = false;
+      btnAnalyse.textContent = "Lancer l'analyse";
+    }, LOG_STEPS.length*140 + 300);
+  });
+
+  function afficherResultats(dom, ext, gemini, gpt){
+    document.getElementById('g-buts').textContent = gemini.buts;
+    document.getElementById('g-tendance').innerHTML =
+      `<span class="tendance-tag ${tagClass(gemini.tendance)}">${tendanceLabel(gemini.tendance)}</span> (${gemini.confiance}%)`;
+    document.getElementById('g-justif').textContent = gemini.justification;
+
+    document.getElementById('c-buts').textContent = gpt.buts;
+    document.getElementById('c-tendance').innerHTML =
+      `<span class="tendance-tag ${tagClass(gpt.tendance)}">${tendanceLabel(gpt.tendance)}</span> (${gpt.confiance}%)`;
+    document.getElementById('c-justif').textContent = gpt.justification;
+
+    const accord = gemini.tendance === gpt.tendance;
+    const confMoy = Math.round((gemini.confiance + gpt.confiance)/2);
+
+    const title = document.getElementById('consensusTitle');
+    const desc = document.getElementById('consensusDesc');
+    if(accord){
+      title.textContent = `Consensus confirmé — ${tendanceLabel(gemini.tendance)}`;
+      title.className = 'consensus-title agree';
+      desc.textContent = `Les deux moteurs convergent vers la même issue avec une confiance moyenne de ${confMoy}%.`;
+    } else {
+      title.textContent = 'Divergence entre les moteurs';
+      title.className = 'consensus-title disagree';
+      desc.textContent = `Moteur tactique : ${tendanceLabel(gemini.tendance)} · Moteur quantitatif : ${tendanceLabel(gpt.tendance)}. Analysez les justifications avant de trancher.`;
+    }
+
+    // Jauge (arc de 157 = circonférence du demi-cercle tracé)
+    const arc = document.getElementById('gaugeArc');
+    const circ = 157;
+    const offset = circ - (circ * confMoy/100);
+    arc.style.stroke = accord ? 'url(#none)' : '';
+    arc.setAttribute('stroke', accord ? '#34d399' : '#f5b942');
+    requestAnimationFrame(()=>{ arc.style.transition = 'stroke-dashoffset .6s ease'; arc.style.strokeDashoffset = offset; });
+    document.getElementById('gaugeValue').textContent = confMoy + '%';
+
+    // Pré-sélection cohérente dans le formulaire de ticket
+    document.getElementById('pickFinal').value = gemini.tendance;
+
+    resultsEl.style.display = 'block';
+  }
+
+  // ---------------------------------------------------------------
+  // Historique & bankroll (persistant via localStorage)
+  // ---------------------------------------------------------------
+  const STORAGE_KEY = 'pronoengine_historique';
+  function chargerHistorique(){
+    try{ return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+    catch(e){ return []; }
+  }
+  function sauvegarderHistorique(list){
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+  }
+
+  document.getElementById('btnTicket').addEventListener('click', ()=>{
+    if(!dernierMatch) return;
+    const pick = document.getElementById('pickFinal').value;
+    const cote = parseFloat(document.getElementById('cote').value);
+    const mise = parseFloat(document.getElementById('mise').value);
+
+    if(!cote || cote < 1 || !mise || mise <= 0){
+      alert('Merci de renseigner une cote (≥ 1) et une mise valides.');
+      return;
+    }
+
+    const list = chargerHistorique();
+    list.unshift({
+      id: Date.now(),
+      match: `${dernierMatch.dom} – ${dernierMatch.ext}`,
+      pick, cote, mise,
+      statut: 'pending'
+    });
+    sauvegarderHistorique(list);
+    document.getElementById('cote').value = '';
+    document.getElementById('mise').value = '';
+    render();
+  });
+
+  function majStatut(id, statut){
+    const list = chargerHistorique();
+    const item = list.find(t=>t.id===id);
+    if(item){ item.statut = statut; sauvegarderHistorique(list); render(); }
+  }
+  function supprimerTicket(id){
+    let list = chargerHistorique();
+    list = list.filter(t=>t.id!==id);
+    sauvegarderHistorique(list);
+    render();
+  }
+  window.__pe_majStatut = majStatut;
+  window.__pe_supprimer = supprimerTicket;
+
+  function render(){
+    const list = chargerHistorique();
+    const body = document.getElementById('historyBody');
+    const empty = document.getElementById('emptyState');
+    body.innerHTML = '';
+
+    if(list.length === 0){
+      empty.style.display = 'block';
+    } else {
+      empty.style.display = 'none';
+      list.forEach(t=>{
+        const tr = document.createElement('tr');
+        const statutLabel = {pending:'En attente', win:'Gagné', loss:'Perdu', void:'Remboursé'}[t.statut];
+        const statutClass = {pending:'pending', win:'win', loss:'loss', void:'void'}[t.statut];
+        tr.innerHTML = `
+          <td>${t.match}</td>
+          <td>${t.pick}</td>
+          <td>${t.cote.toFixed(2)}</td>
+          <td>${t.mise.toFixed(2)} €</td>
+          <td><span class="status-tag ${statutClass}">${statutLabel}</span></td>
+          <td>
+            <div class="row-actions">
+              ${t.statut==='pending' ? `
+                <button class="mini-btn" onclick="window.__pe_majStatut(${t.id},'win')">Gagné</button>
+                <button class="mini-btn" onclick="window.__pe_majStatut(${t.id},'loss')">Perdu</button>
+                <button class="mini-btn" onclick="window.__pe_majStatut(${t.id},'void')">Remb.</button>
+              ` : `<button class="mini-btn" onclick="window.__pe_majStatut(${t.id},'pending')">Réouvrir</button>`}
+              <button class="mini-btn del" onclick="window.__pe_supprimer(${t.id})">✕</button>
+            </div>
+          </td>`;
+        body.appendChild(tr);
+      });
+    }
+
+    // Statistiques de bankroll
+    let profit = 0, miseTotal = 0, gagnes = 0, regles = 0;
+    list.forEach(t=>{
+      if(t.statut === 'win'){ profit += t.mise*(t.cote-1); miseTotal += t.mise; gagnes++; regles++; }
+      else if(t.statut === 'loss'){ profit -= t.mise; miseTotal += t.mise; regles++; }
+      else if(t.statut === 'void'){ regles++; }
+    });
+    const winrate = regles>0 ? Math.round((gagnes/regles)*100) : null;
+    const roi = miseTotal>0 ? (profit/miseTotal*100) : null;
+
+    const statProfit = document.getElementById('statProfit');
+    statProfit.textContent = (profit>=0?'+':'') + profit.toFixed(2) + ' €';
+    statProfit.className = 'stat-value ' + (profit>0?'pos':profit<0?'neg':'neu');
+
+    const statWinrate = document.getElementById('statWinrate');
+    statWinrate.textContent = winrate===null ? '—' : winrate+'%';
+
+    const statRoi = document.getElementById('statRoi');
+    statRoi.textContent = roi===null ? '—' : (roi>=0?'+':'') + roi.toFixed(1)+'%';
+    statRoi.className = 'stat-value ' + (roi>0?'pos':roi<0?'neg':'neu');
+
+    document.getElementById('statCount').textContent = regles;
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>
