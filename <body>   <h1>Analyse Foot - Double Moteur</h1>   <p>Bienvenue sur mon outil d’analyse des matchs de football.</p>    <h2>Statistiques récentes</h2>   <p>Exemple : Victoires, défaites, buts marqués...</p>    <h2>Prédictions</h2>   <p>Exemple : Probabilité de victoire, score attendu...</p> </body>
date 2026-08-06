@@ -1,0 +1,18 @@
+<body>
+  <h1>Analyse Foot – Double Moteur</h1>
+  <p>Bienvenue sur mon outil d’analyse des matchs.</p>
+
+  <section>
+    <h2>Match du jour</h2>
+    <p>Real Madrid vs Barcelona</p>
+    <button onclick="showStats()">Voir statistiques</button>
+  </section>
+
+  <section>
+    <h2>Historique</h2>
+    <ul>
+      <li>Match 1 : Real 2‑1 Barça</li>
+      <li>Match 2 : Barça 3‑0 Atlético</li>
+    </ul>
+  </section>
+</body>
